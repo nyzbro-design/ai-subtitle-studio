@@ -1,0 +1,23 @@
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Local user data & secrets (NEVER upload these to GitHub)
+data/
+uploads/
+outputs/
+temp/
+models/
+*.db
+*.aisub
+
+# Build outputs
+dist/
+dist_build_*/
+build/
+Release/
+*.spec
+*.log

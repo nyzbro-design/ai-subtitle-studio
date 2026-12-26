@@ -1,0 +1,4 @@
+# Optional: Only install if your system has >=12GB RAM or >=6GB VRAM
+# and you want phoneme-level WhisperX forced alignment.
+# The application automatically skips WhisperX on low-memory systems.
+whisperx>=3.1.5

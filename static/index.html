@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Subtitle Studio — Auto Caption • Auto Translation</title>
+  <link rel="icon" type="image/x-icon" href="/static/app_icon.ico" />
+  <link rel="icon" type="image/png" href="/static/app_icon.png" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261226a28" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body class="in-project-hub">
+
+  <!-- Startup Project Hub (Opens first before workspace) -->
+  <div id="projectHubScreen" class="project-hub-screen">
+    <div class="ph-header">
+      <div class="ph-brand">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <polygon points="5,3 20,12 5,21" fill="#38bdf8"/>
+          </svg>
+        </div>
+        <span class="ph-title">AI Subtitle Studio</span>
+      </div>
+      <div class="ph-actions"></div>
+    </div>
+
+    <div class="ph-body">
+      <div class="ph-create-bar">
+        <input type="text" id="phNewProjectName" class="ph-name-input" placeholder="Project Name" />
+        <button type="button" id="phBtnCreate" class="ph-create-btn">+ Create Project</button>
+      </div>
+
+      <div class="ph-section-title">Projects</div>
+      <div id="projectHubGrid" class="ph-grid"></div>
+    </div>
+  </div>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <polygon points="5,3 20,12 5,21" fill="#38bdf8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AI Subtitle Studio</div>
+          <div class="brand-sub">Auto Caption • Auto Translation</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="mini-btn" id="btnUndo" title="Undo (Ctrl+Z)" style="padding:5px 9px;font-size:14px;">↶</button>
+        <button type="button" class="mini-btn" id="btnRedo" title="Redo (Ctrl+Y)" style="padding:5px 9px;font-size:14px;">↷</button>
+        <button type="button" class="mini-btn icon-label" id="btnRefreshApp" title="Auto-Save &amp; Restart App (Close &amp; Reopen)">
+          <span class="refresh-ico" style="display:inline-block;font-size:14px;line-height:1;">↻</span>
+          <span>Restart App</span>
+        </button>
+        <button type="button" class="mini-btn icon-label" id="btnProjects" title="Projects &amp; Auto-Save">
+          <span>Projects</span>
+        </button>
+        <button class="mini-btn icon-label" id="btnSettings" title="AI Engine &amp; API Key Settings (Ctrl+,)">
+          <svg class="ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <button class="mini-btn icon-label" id="btnHelp" title="Keyboard Shortcuts">
+          <svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01"/><path d="M10 10h.01"/><path d="M14 10h.01"/><path d="M18 10h.01"/><path d="M8 14h8"/></svg>
+          <span>Shortcut Key</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Horizontal Controls Bar (Add Files, Languages, Auto Caption, Auto Translation, Save All SRT) -->
+    <div class="top-controls-bar">
+      <div class="ctrl-item">
+        <input type="file" id="fileInput" multiple accept=".mov,.mp4,.mp3,.wav,.m4a,video/*,audio/*" hidden />
+        <button type="button" class="dropzone-compact" id="dropzone" title="Add unlimited MOV, MP4, MP3, WAV, M4A (Ctrl+O)">
+          <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Add Files (Ctrl+O)</span>
+        </button>
+      </div>
+
+      <div class="ctrl-item">
+        <label class="field-label" for="mainAsrEngine">Auto Caption Engine</label>
+        <select id="mainAsrEngine" class="select-input">
+          <option value="sensevoice">SenseVoice (Fast Offline - Free)</option>
+          <option value="auto_all">Auto Rotate (Groq + Deepgram + SenseVoice)</option>
+          <option value="groq_whisper_turbo">Groq Whisper Turbo (Free Cloud - Ultra Fast)</option>
+          <option value="groq_whisper_v3">Groq Whisper Large v3 (Free Cloud - Accurate)</option>
+          <option value="deepgram_nova3">Deepgram Nova-3 (Cloud - Fast)</option>
+          <option value="deepgram_nova2">Deepgram Nova-2 (Cloud - Fast)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-item">
+        <label class="field-label" for="sourceLang">Original Language</label>
+        <select id="sourceLang" class="select-input">
+          <option value="auto">Auto Detect</option>
+          <option value="zh-CN">Chinese (Simplified / Mandarin)</option>
+          <option value="zh-TW">Chinese (Traditional)</option>
+          <option value="yue">Chinese (Cantonese)</option>
+          <option value="en">English</option>
+          <option value="vi">Vietnamese (Tiếng Việt)</option>
+          <option value="ja">Japanese (日本語)</option>
+          <option value="ko">Korean (한국어)</option>
+          <option value="fr">French</option>
+          <option value="es">Spanish</option>
+          <option value="de">German</option>
+          <option value="id">Indonesian</option>
+          <option value="ms">Malay</option>
+          <option value="lo">Lao (ລາວ)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-item">
+        <label class="field-label" for="targetLang">Translate To</label>
+        <select id="targetLang" class="select-input">
+          <option value="km">Khmer (ភាសាខ្មែរ)</option>
+          <option value="en">English</option>
+          <option value="zh-CN">Chinese (Simplified)</option>
+          <option value="zh-TW">Chinese (Traditional)</option>
+          <option value="yue">Chinese (Cantonese)</option>
+          <option value="vi">Vietnamese (Tiếng Việt)</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="fr">French</option>
+          <option value="es">Spanish</option>
+          <option value="de">German</option>
+          <option value="id">Indonesian</option>
+          <option value="ms">Malay</option>
+          <option value="lo">Lao (ລາວ)</option>
+        </select>
+      </div>
+
+      <button class="action-btn purple" id="btnAutoCaption" title="Ctrl+1">
+        <svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+        <span>Auto Caption (Ctrl+1)</span>
+      </button>
+
+      <button class="action-btn blue" id="btnAutoTranslate" title="Ctrl+2">
+        <svg class="ico-sm" viewBox="0 0 24 24"><path d="M5 8l6 6"/><path d="M4 14l6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="M22 22l-5-10-5 10"/><path d="M14 18h6"/></svg>
+        <span>Auto Translation (Ctrl+2)</span>
+      </button>
+
+      <button class="action-btn green" id="btnDownloadAll" title="Save All SRT Files (Ctrl+Shift+S)">
+        <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Save Files All (ZIP)</span>
+      </button>
+
+      <button class="action-btn orange" id="btnOpenTts" title="AI Khmer Voice Studio (Edge / Azure / Gemini)">
+        <svg class="ico-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        <span>AI Voice Khmer</span>
+      </button>
+
+      <button class="action-btn teal" id="btnOpenVideoStudio" title="Video Studio (Batch 9:16 / 16:9, Text, Watermark, Image, 480p-4K)">
+        <svg class="ico-sm" viewBox="0 0 24 24"><rect x="2" y="4" width="15" height="16" rx="2"/><polygon points="17 9 22 6 22 18 17 15"/></svg>
+        <span>Video Studio</span>
+      </button>
+
+
+
+
+      <div class="pending-note" id="statusLabel">Ready</div>
+    </div>
+
+    <!-- Main Split Workspace: Compact Queue on Left + Subtitle Box on Right -->
+    <main class="split-workspace">
+      <!-- Left Compact Batch Queue -->
+      <section class="queue-panel" id="queueSection">
+        <div class="queue-toolbar">
+          <div class="queue-footer" id="queueSummary">
+            Total: 0 | Overall: 0% | Done: 0
+          </div>
+          <div class="queue-tools">
+            <button type="button" class="mini-btn" id="btnRefreshQueue" title="Refresh queue &amp; file count" style="padding:5px 8px;">
+              <span class="refresh-ico" style="display:inline-block;font-size:13px;line-height:1;">↻</span>
+            </button>
+            <button class="mini-btn select-mode-btn" id="btnSelectMode" title="Click or drag across rows to select">
+              <span id="selectModeLabel">Select</span>
+            </button>
+            <span id="selectActionsGroup" class="select-actions-group hidden">
+              <button class="mini-btn" id="btnSelectAll"><span>Select All</span></button>
+              <button class="mini-btn pause-btn" id="btnPauseSelected" disabled><span>Pause</span></button>
+              <button class="mini-btn resume-btn" id="btnResumeSelected" disabled><span>Resume</span></button>
+              <button class="mini-btn danger-mini-btn" id="btnDeleteSelected" disabled><span id="delSelectedLabel">Delete (0)</span></button>
+            </span>
+            <button class="mini-btn" id="btnSortNatural" title="Sort 1..10">
+              <span>Sort (1..10)</span>
+            </button>
+            <button type="button" class="mini-btn lock-btn" id="btnAutoLock" title="Lock 1..10 order (Ctrl+L)"></button>
+          </div>
+        </div>
+        <div class="queue-table-wrap">
+          <table class="queue-table">
+            <thead>
+              <tr>
+                <th style="width:28px;">Drag</th>
+                <th style="width:28px;">#</th>
+                <th>File</th>
+                <th style="width:48px;text-align:center;">%</th>
+                <th>Status</th>
+                <th style="width:110px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="queueBody">
+              <tr><td colspan="6" class="empty-row">Add files above to begin.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Right Subtitle Box -->
+      <section class="subtitle-panel">
+        <div class="panel-top-row">
+          <div class="panel-header icon-label" id="activeFileTitle">
+            <svg class="ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Subtitles: All Files</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <div class="sub-view-tabs" role="tablist">
+              <button class="mini-btn tab-btn active" id="tabScopeAllFiles">All Files</button>
+              <button class="mini-btn tab-btn" id="tabScopeSingle">1 File</button>
+            </div>
+            <div class="sub-view-tabs" role="tablist">
+              <button class="mini-btn tab-btn active" id="tabViewBoth">All</button>
+              <button class="mini-btn tab-btn" id="tabViewTranslated">Translated (នាទី + បកប្រែ)</button>
+            </div>
+            <button class="mini-btn" id="btnCopyAll" disabled title="Copy all subtitles">
+              <svg class="ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy All</span>
+            </button>
+            <button class="mini-btn" id="btnMergeSrt" title="Merge all videos' subtitles into 1 continuous SRT timeline">
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+              <span>Merge SRT (1 Timeline)</span>
+            </button>
+            <button class="mini-btn" id="btnSaveEdits" disabled title="Save edited text (Ctrl+S)">
+              <svg class="ico-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Save Edits</span>
+            </button>
+            <button class="mini-btn" id="btnSubSendToVideo" style="background:rgba(13,148,136,0.22);border-color:rgba(20,184,166,0.55);color:#5eead4;" title="Send subtitles straight into Video Studio">
+              <span>Subtitle → Video</span>
+            </button>
+          </div>
+        </div>
+        <div class="subtitle-table-wrap">
+          <table class="subtitle-table">
+            <thead>
+              <tr>
+                <th style="width:42px;">#</th>
+                <th style="width:195px;">Time (នាទី)</th>
+                <th class="col-orig">Original Text (អក្សរដើម)</th>
+                <th class="col-trans">Translated Text (អក្សរបកប្រែ)</th>
+              </tr>
+            </thead>
+            <tbody id="subtitleBody">
+              <tr><td colspan="4" class="empty-row">No subtitles yet. Add files and click Auto Caption.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>AI Engine &amp; Multi-API Key Rotation Settings</h3>
+        <button class="close-btn" id="closeSettings">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div>
+            <label class="field-label">Auto Caption Engine</label>
+            <select id="setAsrEngine" class="select-input" style="width:100%;">
+              <option value="sensevoice">SenseVoice (Fast Offline - Free) [Default]</option>
+              <option value="auto_all">Auto Rotate (Groq + Deepgram + SenseVoice)</option>
+              <option value="groq_whisper_turbo">Groq Whisper Turbo (Free Cloud - Ultra Fast)</option>
+          <option value="groq_whisper_v3">Groq Whisper Large v3 (Free Cloud - Accurate)</option>
+          <option value="deepgram_nova3">Deepgram Nova-3 (Cloud - Fast)</option>
+              <option value="deepgram_nova2">Deepgram Nova-2 (Cloud - Fast)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Deepgram API Key (Nova-3 / Nova-2)</label>
+            <input type="password" id="setDeepgramKey" class="select-input" style="width:100%;" placeholder="Optional — for Deepgram Cloud" />
+          </div>
+          <div>
+            <label class="field-label">Groq API Key(s) — Free Forever (console.groq.com)</label>
+            <input type="password" id="setGroqKey" class="select-input" style="width:100%;" placeholder="gsk_... (comma-separated for auto-rotate)" />
+          </div>
+          <div>
+            <label class="field-label">Whisper Model Tier</label>
+            <select id="setModel" class="select-input" style="width:100%;">
+              <option value="base">base (Fast &amp; Light — Default)</option>
+              <option value="small">small (Higher Accuracy)</option>
+              <option value="tiny">tiny (Emergency Low-Memory)</option>
+              <option value="auto">auto (Dynamic Hardware Selection)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Compute Mode</label>
+            <select id="setCompute" class="select-input" style="width:100%;">
+              <option value="auto">auto (int8_float16 GPU / int8 CPU)</option>
+              <option value="int8_float16">int8_float16 (CUDA Low VRAM)</option>
+              <option value="float16">float16 (CUDA High VRAM)</option>
+              <option value="int8">int8 (CPU Fallback)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Beam Size (1 = Fastest, 5 = Highest Accuracy)</label>
+            <input type="number" id="setBeam" min="1" max="5" value="1" class="select-input" style="width:100%;" />
+          </div>
+          <div>
+            <label class="field-label">Primary Translation Provider</label>
+            <select id="setProvider" class="select-input" style="width:100%;">
+              <option value="auto">Auto Rotate Free &amp; API Keys</option>
+              <option value="google_translate">Google Cloud Translation API</option>
+              <option value="gemini">Google Gemini API (gemini-2.0-flash)</option>
+              <option value="openai">OpenAI API (gpt-4o-mini)</option>
+              <option value="deepl">DeepL API</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label">Google Cloud Translate API Keys (1 per line)</label>
+            <textarea id="setApiKey" rows="2" placeholder="Optional — Free translation works without keys" class="select-input" style="width:100%;"></textarea>
+          </div>
+          <div>
+            <label class="field-label">Gemini API Keys (1 per line)</label>
+            <textarea id="setGeminiKeys" rows="2" placeholder="Optional failover/rotation" class="select-input" style="width:100%;"></textarea>
+          </div>
+          <div>
+            <label class="field-label">OpenAI API Keys (1 per line)</label>
+            <textarea id="setOpenaiKeys" rows="2" placeholder="Optional failover/rotation" class="select-input" style="width:100%;"></textarea>
+          </div>
+          <div>
+            <label class="field-label">DeepL API Keys (1 per line)</label>
+            <textarea id="setDeeplKeys" rows="2" placeholder="Optional failover/rotation" class="select-input" style="width:100%;"></textarea>
+          </div>
+        </div>
+
+        <div class="checkbox-stack">
+          <label><input type="checkbox" id="setAutoChain" checked /> Auto-run Translation after ALL Auto Captions finish</label>
+          <label><input type="checkbox" id="setWhisperX" checked /> Enable WhisperX Alignment (only when sufficient RAM/VRAM is free)</label>
+          <label><input type="checkbox" id="setVad" checked /> Enable Silero VAD Filter (faster speech detection)</label>
+        </div>
+
+        <!-- About & Learn More placed side-by-side as requested -->
+        <div style="margin-top:6px;display:flex;gap:14px;align-items:center;">
+          <button type="button" class="learn-more-btn" id="btnLearnMore">Learn more...</button>
+          <span style="font-size:12px;color:var(--muted);">About: AI Subtitle Studio — Smart Batch Caption &amp; Free Translation (RTX 2050 / 8GB RAM Safe)</span>
+        </div>
+        <div class="learn-more-box hidden" id="learnMoreBox">
+          <div class="lm-item"><strong>Auto Caption Engine:</strong> <code>SenseVoice</code> = Fast Offline &amp; Free (ប្រើជាគោល). <code>All 4 Engines</code> = Auto Rotate &amp; Safe. <code>Deepgram Nova-3/2</code> = Cloud Fast. <code>Whisper</code> = Local Free.</div>
+          <div class="lm-item"><strong>Compute Mode:</strong> <code>auto</code> = Uses <code>int8_float16</code> on NVIDIA GPU &amp; <code>int8</code> on CPU.</div>
+          <div class="lm-item"><strong>Multi-AI API Key Pool:</strong> Free translation works with zero keys, or paste multiple keys (1 per line) for batch rotation.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="primary-btn" id="btnSaveSettings">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcut Key Modal -->
+  <div class="modal-backdrop hidden" id="helpModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Shortcut Key</h3>
+        <button class="close-btn" id="closeHelp">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-list">
+          <div class="sc-row"><span>Add Files</span><kbd>Ctrl + O</kbd></div>
+          <div class="sc-row"><span>Start Auto Caption</span><kbd>Ctrl + 1</kbd></div>
+          <div class="sc-row"><span>Start Auto Translation</span><kbd>Ctrl + 2</kbd></div>
+          <div class="sc-row"><span>Save Edits</span><kbd>Ctrl + S</kbd></div>
+          <div class="sc-row"><span>Save Files All (ZIP)</span><kbd>Ctrl + Shift + S</kbd></div>
+          <div class="sc-row"><span>Lock / Unlock 1..10 Order</span><kbd>Ctrl + L</kbd></div>
+          <div class="sc-row"><span>Open Settings</span><kbd>Ctrl + ,</kbd></div>
+          <div class="sc-row"><span>Select Next / Previous File</span><kbd>↑ / ↓</kbd></div>
+          <div class="sc-row"><span>Close Dialog</span><kbd>Esc</kbd></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- AI Khmer Voice (TTS) Studio Modal -->
+  <div class="modal-backdrop hidden" id="ttsModal">
+    <div class="modal-card" style="max-width:740px;">
+      <div class="modal-header">
+        <h3>AI Khmer Voice Studio (Edge • Azure • Gemini)</h3>
+        <button class="close-btn" id="closeTts">
+          <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+          <div class="sub-view-tabs" role="tablist">
+            <button class="mini-btn tab-btn active" id="ttsTabFiles">All Files → MP3</button>
+            <button class="mini-btn tab-btn" id="ttsTabText">Text → MP3</button>
+            <button class="mini-btn tab-btn" id="ttsTabKeys">API Keys</button>
+          </div>
+          <span id="ttsServerBadge" style="font-size:11.5px;color:var(--muted);">Edge TTS (Free)</span>
+        </div>
+
+        <!-- Shared Server & Voice Settings (SOHNI TTS Layout) -->
+        <div id="ttsControlsGrid" class="sohni-settings-card">
+          <div class="sohni-card-title">Voice Settings</div>
+          <div class="form-grid">
+            <div>
+              <label class="field-label">TTS Server</label>
+              <select id="ttsEngine" class="select-input" style="width:100%;">
+                <option value="edge">Edge TTS (Free - Unlimited)</option>
+                <option value="azure">Azure AI Speech</option>
+                <option value="gemini">Gemini TTS (Google AI)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Voice (Khmer / 30 voices)</label>
+              <select id="ttsVoice" class="select-input" style="width:100%;"></select>
+            </div>
+          </div>
+          <div id="ttsStyleWrap" class="hidden" style="margin-top:8px;">
+            <label class="field-label">Speaking Style (Gemini)</label>
+            <select id="ttsStyle" class="select-input" style="width:100%;"></select>
+          </div>
+          <div class="sohni-sliders">
+            <div class="sohni-slider-item">
+              <div class="sohni-slider-head"><span>Speed</span><b id="ttsSpeedVal">0%</b></div>
+              <input type="range" id="ttsSpeed" class="sohni-range" min="-50" max="50" step="5" value="0" />
+            </div>
+            <div class="sohni-slider-item">
+              <div class="sohni-slider-head"><span>Pitch</span><b id="ttsPitchVal">0%</b></div>
+              <input type="range" id="ttsPitch" class="sohni-range" min="-25" max="25" step="5" value="0" />
+            </div>
+            <div class="sohni-slider-item">
+              <div class="sohni-slider-head"><span>Volume</span><b id="ttsVolVal">100%</b></div>
+              <input type="range" id="ttsVol" class="sohni-range" min="80" max="200" step="10" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 1: All Files (SRT -> MP3) -->
+        <div id="ttsPanelFiles" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:12px;color:var(--muted);" id="ttsFilesSummary">Generates synced Khmer MP3 for every ready file in your queue (exact video duration &amp; gaps preserved).</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="action-btn orange" id="btnTtsStartAll">
+              <svg class="ico-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Generate All Files MP3</span>
+            </button>
+            <button class="action-btn red" id="btnTtsStopAll" disabled>
+              <svg class="ico-sm" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+              <span>Stop</span>
+            </button>
+            <button class="action-btn green" id="btnTtsDownloadAll" disabled>
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Save All MP3 (ZIP)</span>
+            </button>
+            <button class="action-btn teal" id="btnTtsSendToVideo" title="Send generated Khmer voice MP3 straight into Video Studio">
+              <span>Send Voice → Video</span>
+            </button>
+          </div>
+          <div class="tts-progress-wrap"><div class="tts-progress-bar" id="ttsBatchBar"></div></div>
+          <div id="ttsBatchMsg" style="font-size:12px;color:var(--muted);">Ready</div>
+          <audio id="ttsBatchAudio" controls class="hidden" style="width:100%;height:38px;"></audio>
+          <div id="ttsOutputList" class="tts-output-list"></div>
+        </div>
+
+        <!-- Panel 2: Free-form Text / SRT -> MP3 (SOHNI TTS Text Input) -->
+        <div id="ttsPanelText" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="sohni-input-card">
+            <div class="sohni-input-toolbar">
+              <span class="sohni-card-title" style="margin:0;">Text Input</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input type="file" id="ttsOpenFileInput" accept=".txt,.srt" hidden />
+                <button type="button" class="mini-btn" id="btnTtsOpenFile">Open .txt / .srt</button>
+                <button type="button" class="mini-btn" id="btnTtsPasteText">Paste</button>
+                <button type="button" class="mini-btn" id="btnTtsClearText">Clear</button>
+              </div>
+            </div>
+            <textarea id="ttsTextInput" rows="7" class="sohni-textarea" placeholder="សួស្តី! សូមវាយអក្សរខ្មែរ ឬ Paste អត្ថបទ / SRT នៅទីនេះ..."></textarea>
+            <div class="sohni-input-footer">
+              <span>No character limit</span>
+              <span id="ttsCharCount">0 chars</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="action-btn orange" id="btnTtsStartText">
+              <svg class="ico-sm" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Generate Audio</span>
+            </button>
+            <button class="action-btn red" id="btnTtsStopText" disabled>
+              <svg class="ico-sm" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+              <span>Stop</span>
+            </button>
+            <button class="action-btn green" id="btnTtsDownloadText" disabled>
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Save MP3</span>
+            </button>
+          </div>
+          <div class="tts-progress-wrap"><div class="tts-progress-bar" id="ttsTextBar"></div></div>
+          <div id="ttsTextMsg" style="font-size:12px;color:var(--muted);">Ready</div>
+          <audio id="ttsTextAudio" controls class="hidden" style="width:100%;height:38px;"></audio>
+        </div>
+
+        <!-- Panel 3: TTS API Keys -->
+        <div id="ttsPanelKeys" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="font-size:12px;color:var(--muted);">Edge TTS works 100% Free with zero API key. Add keys below only if using Azure AI Speech or Gemini TTS.</div>
+          <div>
+            <label class="field-label">Azure Speech API Key</label>
+            <input type="password" id="ttsAzKey" class="select-input" style="width:100%;" placeholder="Optional — for Azure AI Speech" />
+          </div>
+          <div>
+            <label class="field-label">Azure Region</label>
+            <input type="text" id="ttsAzRegion" class="select-input" style="width:100%;" value="southeastasia" />
+          </div>
+          <div>
+            <label class="field-label">Gemini TTS API Key (Google AI Studio)</label>
+            <input type="password" id="ttsGmKey" class="select-input" style="width:100%;" placeholder="AQ... or AIza... (auto-uses Settings Gemini key if empty)" />
+          </div>
+          <div id="ttsKeyMsg" style="font-size:12px;color:var(--muted);"></div>
+          <div>
+            <button class="primary-btn" id="btnTtsVerifyKeys">Verify &amp; Save Keys</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Video Studio Modal -->
+  <div class="modal-backdrop hidden" id="videoStudioModal">
+    <div class="modal-card video-modal-card">
+
+      <div class="video-studio-layout">
+        <!-- Left: Interactive Preview Stage + Timeline -->
+        <div class="vs-left">
+          <div class="vs-top-bar">
+            <button type="button" class="mini-btn vs-layers-btn" id="vsBtnLayers" title="Show/Hide Layers Timeline">Layers</button>
+            <button type="button" class="close-btn vs-close-inline" id="closeVideoStudio" title="Close Video Studio (Esc)">
+              <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="vs-stage-wrap">
+            <div class="vs-stage ratio-916" id="vsStage">
+              <video id="vsPreviewVideo" playsinline preload="metadata"></video>
+              <div class="vs-empty-stage" id="vsEmptyStage">Add video files to queue to preview</div>
+
+              <!-- Draggable Overlays -->
+              <div id="vsOverlayBlur" class="vs-drag-item vs-blur-overlay hidden" title="Drag to cover old subtitle or watermark"></div>
+              <img id="vsOverlayImg" class="vs-drag-item vs-img-overlay hidden" alt="overlay" draggable="false" />
+              <div id="vsOverlayWm" class="vs-drag-item vs-wm-overlay hidden"></div>
+              <div id="vsOverlaySub" class="vs-drag-item vs-sub-overlay hidden"></div>
+              <div id="vsOverlayText" class="vs-drag-item vs-text-overlay hidden"></div>
+            </div>
+            <audio id="vsPreviewAudio" preload="metadata" hidden></audio>
+            <audio id="vsPreviewCleanBgAudio" preload="metadata" hidden></audio>
+
+            <!-- Floating Glass Blur Layers Popover (opened via Layers button) -->
+            <div class="vs-layers-popover hidden" id="vsLayersPopover">
+              <div class="vs-layers-head">
+                <span>Layers / Files</span>
+                <button type="button" class="close-btn" id="vsCloseLayers" style="font-size:14px;color:#cbd5e1;">✕</button>
+              </div>
+              <div id="vsLayerFilesList" class="vs-layer-files"></div>
+              <div class="vs-tracks">
+                <div class="vs-track-row">
+                  <span class="vs-track-label">Video</span>
+                  <div class="vs-track-bar video"><span id="vsTrackVideoName">—</span><div class="vs-playhead" id="vsPlayhead"></div></div>
+                </div>
+                <div class="vs-track-row">
+                  <span class="vs-track-label">Text</span>
+                  <div class="vs-track-bar text" id="vsTrackTextBar">Off</div>
+                </div>
+                <div class="vs-track-row">
+                  <span class="vs-track-label">Image</span>
+                  <div class="vs-track-bar img" id="vsTrackImgBar">Off</div>
+                </div>
+                <div class="vs-track-row">
+                  <span class="vs-track-label">Subtitle</span>
+                  <div class="vs-track-bar sub" id="vsTrackSubBar">Off</div>
+                </div>
+                <div class="vs-track-row">
+                  <span class="vs-track-label">AI Voice</span>
+                  <div class="vs-track-bar voice" id="vsTrackVoiceBar">Original</div>
+                </div>
+                <div class="vs-track-row">
+                  <span class="vs-track-label">Blur</span>
+                  <div class="vs-track-bar blur" id="vsTrackBlurBar">Off</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Play / Seek Overlay right ON the Video Stage -->
+            <div class="vs-float-player" id="vsFloatPlayer">
+              <button type="button" class="mini-btn" id="vsPlayPauseBtn">Play</button>
+              <span class="vs-tl-time" id="vsTimeReadout">0:00 / 0:00</span>
+              <input type="range" id="vsSeekBar" min="0" max="100" step="0.1" value="0" style="flex:1;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Controls & Batch Export -->
+        <div class="vs-right">
+          <div class="vs-section vs-connected-box">
+            <div class="vs-conn-head">
+              <span class="field-label" style="margin:0;">Connected Tools (SRT + AI Voice)</span>
+              <button type="button" class="mini-btn" id="vsBtnJumpTts" title="Open AI Khmer Voice Studio">AI Voice</button>
+            </div>
+            <div class="vs-badges-row">
+              <span class="vs-badge" id="vsBadgeSrt">SRT: 0/0</span>
+              <span class="vs-badge" id="vsBadgeMp3">AI MP3: 0/0</span>
+            </div>
+            <button type="button" class="action-btn indigo vs-rv-toggle" id="vsBtnRemoveVoiceToggle" title="Remove original voice on ALL files immediately">
+              <svg class="ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span id="vsRemoveVoiceLabel">Remove Voice</span>
+            </button>
+            <div id="vsRvProgressWrap" class="hidden" style="margin-top:6px;">
+              <div class="tts-progress-wrap" style="height:7px;"><div class="tts-progress-bar vocal-progress-bar" id="vsRvProgressBar" style="width:0%;"></div></div>
+              <div id="vsRvStatusText" style="font-size:11px;color:#c4b5fd;margin-top:3px;"></div>
+            </div>
+            <div class="vs-vol-group" style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
+              <div class="vs-slider-row">
+                <span style="min-width:102px;">Video Vol: <b id="vsVideoVolVal">100%</b></span>
+                <input type="range" id="vsVideoVol" min="0" max="200" step="5" value="100" />
+              </div>
+              <div class="vs-slider-row">
+                <span style="min-width:102px;">AI Audio: <b id="vsAiVolVal">100%</b></span>
+                <input type="range" id="vsAiVol" min="0" max="200" step="5" value="100" />
+              </div>
+            </div>
+            <label class="vs-check-row" style="margin-top:6px;">
+              <input type="checkbox" id="vsBurnSubs" />
+              <span>Burn Subtitles (SRT) onto Video</span>
+            </label>
+            <div id="vsSubControls" class="hidden" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+              <select id="vsSubSource" class="select-input" style="width:100%;">
+                <option value="translated">Translated (អក្សរបកប្រែ)</option>
+                <option value="original">Original (អក្សរដើម)</option>
+              </select>
+              <div class="vs-slider-row">
+                <span>Sub: <b id="vsSubSizeVal">24px</b></span>
+                <input type="range" id="vsSubSize" min="14" max="72" value="24" />
+                <input type="color" id="vsSubColor" value="#ffffff" title="Subtitle color" />
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-section">
+            <div>
+              <div>
+                <label class="field-label">Add Image / Logo</label>
+                <input type="file" id="vsImageInput" accept=".png,.jpg,.jpeg,.webp,.bmp,image/*" hidden />
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="mini-btn" id="vsBtnAddImage" style="flex:1;">+ Image</button>
+                  <button type="button" class="mini-btn" id="vsBtnPasteImage" title="Paste image from clipboard (Ctrl+V)">Paste</button>
+                  <button type="button" class="mini-btn danger-mini-btn hidden" id="vsBtnClearImage">✕</button>
+                </div>
+              </div>
+            </div>
+            <div id="vsImgControls" class="hidden" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">
+              <div class="vs-slider-row"><span>Zoom: <b id="vsImgScaleVal">20%</b></span><input type="range" id="vsImgScale" min="5" max="80" value="20" /></div>
+              <div class="vs-slider-row"><span>Opacity: <b id="vsImgOpacityVal">90%</b></span><input type="range" id="vsImgOpacity" min="10" max="100" value="90" /></div>
+              <div class="vs-anim-row">
+                <select id="vsImgAnim" class="select-input" title="Animation Style">
+                  <option value="none">Anim: None</option>
+                  <option value="float">Float (អណ្ដែត)</option>
+                  <option value="drift">Drift (ហោះឆ្វេងស្ដាំ)</option>
+                  <option value="fly_lr">Fly L→R (ហោះឆ្លង)</option>
+                  <option value="bounce">Bounce (លោត)</option>
+                  <option value="orbit">Orbit (ហោះរង្វង់)</option>
+                  <option value="spin">Spin (វិល 360°)</option>
+                  <option value="sway">Sway (យោល)</option>
+                  <option value="pulse">Pulse (ពង្រីកបង្រួម)</option>
+                </select>
+                <div class="vs-anim-spd">
+                  <span>Spd: <b id="vsImgAnimSpeedVal">1.0x</b></span>
+                  <input type="range" id="vsImgAnimSpeed" min="0.2" max="3.0" step="0.1" value="1.0" title="Animation Speed (លឿន/យឺត)" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-section" id="vsWmSection">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="action-btn indigo" id="vsBtnAddWatermark" style="flex:1;padding:7px 10px;font-size:12.5px;">+ Add Watermark</button>
+            </div>
+            <div id="vsWmEditorPanel" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18);display:flex;flex-direction:column;gap:5px;">
+              <div class="vs-conn-head" style="margin-bottom:2px;">
+                <label class="field-label" style="margin:0;">Edit Watermark</label>
+                <button type="button" class="mini-btn danger-mini-btn" id="vsWmBtnDelete" style="padding:2px 8px;font-size:11px;" title="Delete selected watermark">Delete</button>
+              </div>
+              <div class="vs-wm-part-row">
+                <input type="text" id="vsWmEdText1" class="select-input" style="flex:1;" placeholder="បកប្រែដោយ៖" />
+                <input type="color" id="vsWmEdCol1" value="#000000" title="Part 1 Color" />
+                <input type="color" id="vsWmEdStroke1" value="#ffffff" title="Part 1 Outline" />
+              </div>
+              <div class="vs-wm-part-row">
+                <input type="text" id="vsWmEdText2" class="select-input" style="flex:1;" placeholder="SL Sabay" />
+                <input type="color" id="vsWmEdCol2" value="#dc2626" title="Part 2 Color" />
+                <input type="color" id="vsWmEdStroke2" value="#ffffff" title="Part 2 Outline" />
+              </div>
+              <select id="vsWmEdFont" class="select-input" style="width:100%;font-size:12px;" title="Watermark Font">
+                <option value="">Default System Font</option>
+              </select>
+              <div class="vs-slider-row"><span>Size: <b id="vsWmEdSizeVal">30px</b></span><input type="range" id="vsWmEdSize" min="12" max="120" value="30" /></div>
+              <div class="vs-slider-row"><span>Outline: <b id="vsWmEdStrokeWVal">2px</b></span><input type="range" id="vsWmEdStrokeW" min="0" max="8" value="2" /></div>
+              <div class="vs-slider-row"><span>Opacity: <b id="vsWmEdOpacityVal">100%</b></span><input type="range" id="vsWmEdOpacity" min="10" max="100" value="100" /></div>
+              <div class="vs-anim-row">
+                <select id="vsWmEdAnim" class="select-input" title="Animation Style">
+                  <option value="none">Anim: None</option>
+                  <option value="float">Float (អណ្ដែត)</option>
+                  <option value="drift">Drift (ហោះឆ្វេងស្ដាំ)</option>
+                  <option value="fly_lr">Fly L→R (ហោះឆ្លង)</option>
+                  <option value="bounce">Bounce (លោត)</option>
+                  <option value="orbit">Orbit (ហោះរង្វង់)</option>
+                  <option value="spin">Spin (វិល 360°)</option>
+                  <option value="sway">Sway (យោល)</option>
+                  <option value="pulse">Pulse (ពង្រីកបង្រួម)</option>
+                </select>
+                <div class="vs-anim-spd">
+                  <span>Spd: <b id="vsWmEdAnimSpdVal">1.0x</b></span>
+                  <input type="range" id="vsWmEdAnimSpd" min="0.2" max="3.0" step="0.1" value="1.0" title="Animation Speed" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-section">
+            <label class="vs-check-row">
+              <input type="checkbox" id="vsBlurEnabled" />
+              <span style="font-weight:600;">Blur Box (បាំង Subtitle ចាស់ / Logo)</span>
+            </label>
+            <div id="vsBlurControls" class="hidden" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">
+              <div class="vs-slider-row"><span>Width: <b id="vsBlurWVal">85%</b></span><input type="range" id="vsBlurW" min="10" max="100" value="85" /></div>
+              <div class="vs-slider-row"><span>Height: <b id="vsBlurHVal">12%</b></span><input type="range" id="vsBlurH" min="4" max="50" value="12" /></div>
+              <div class="vs-slider-row"><span>Blur: <b id="vsBlurStrVal">18px</b></span><input type="range" id="vsBlurStr" min="4" max="35" value="18" /></div>
+              <div class="vs-fx-row">
+                <label style="min-width:60px;">Color:</label>
+                <input type="color" id="vsBlurColor" value="#0f172a" title="Blur Box Tint Color" />
+                <input type="range" id="vsBlurOpacity" min="0" max="95" value="22" />
+                <b id="vsBlurOpacityVal">22%</b>
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-section">
+            <label class="field-label">Aspect Ratio (ទម្រង់វីដេអូ &amp; Crop)</label>
+            <div class="vs-ratio-grid">
+              <button type="button" class="mini-btn vs-ratio-btn active" data-ratio="9:16" id="vsRatio916">9:16</button>
+              <button type="button" class="mini-btn vs-ratio-btn" data-ratio="16:9" id="vsRatio169">16:9</button>
+              <button type="button" class="mini-btn vs-ratio-btn" data-ratio="1:1" id="vsRatio11">1:1</button>
+              <button type="button" class="mini-btn vs-ratio-btn" data-ratio="4:5" id="vsRatio45">4:5</button>
+              <button type="button" class="mini-btn vs-ratio-btn" data-ratio="4:3" id="vsRatio43">4:3</button>
+              <button type="button" class="mini-btn vs-ratio-btn" data-ratio="21:9" id="vsRatio219">21:9</button>
+            </div>
+            <div class="vs-slider-row" style="margin-top:6px;">
+              <span>Zoom/Crop: <b id="vsVideoZoomVal">100%</b></span>
+              <input type="range" id="vsVideoZoom" min="100" max="250" step="5" value="100" />
+            </div>
+          </div>
+
+          <div class="vs-section">
+            <div class="vs-conn-head" style="margin-bottom:4px;">
+              <label class="field-label" style="margin:0;">Video Edit (Transform • Speed • Color)</label>
+              <button type="button" class="mini-btn" id="vsBtnResetVideoEdit" style="padding:2px 9px;font-size:11px;" title="Reset Transform, Speed, Color &amp; Zoom">↺ Reset</button>
+            </div>
+            <div class="vs-row-2">
+              <select id="vsFitMode" class="select-input" style="width:100%;">
+                <option value="fit" selected>Fit (Black Bars)</option>
+                <option value="fill">Fill (Crop Full)</option>
+              </select>
+              <select id="vsVideoSpeed" class="select-input" style="width:100%;">
+                <option value="0.5">0.5x Slow</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x Normal</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x Fast</option>
+                <option value="2">2.0x Fast</option>
+              </select>
+            </div>
+            <label class="vs-check-row" style="margin-top:4px;">
+              <input type="checkbox" id="vsFlipH" />
+              <span>Flip Horizontal (Mirror)</span>
+            </label>
+            <div class="vs-slider-row"><span>Bright: <b id="vsBrightVal">0</b></span><input type="range" id="vsBright" min="-50" max="50" value="0" /></div>
+            <div class="vs-slider-row"><span>Contrast: <b id="vsContrastVal">100%</b></span><input type="range" id="vsContrast" min="50" max="200" value="100" /></div>
+            <div class="vs-slider-row"><span>Color: <b id="vsSatVal">100%</b></span><input type="range" id="vsSat" min="0" max="200" value="100" /></div>
+          </div>
+
+          <div class="vs-section">
+            <div class="vs-row-2">
+              <div>
+                <label class="field-label">Resolution</label>
+                <select id="vsResolution" class="select-input" style="width:100%;">
+                  <option value="480p">480p (SD)</option>
+                  <option value="720p">720p (HD)</option>
+                  <option value="1080p" selected>1080p (Full HD)</option>
+                  <option value="2k">2K (1440p)</option>
+                  <option value="4k">4K (2160p)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Frame Rate (FPS)</label>
+                <select id="vsFps" class="select-input" style="width:100%;">
+                  <option value="30" selected>30 fps</option>
+                  <option value="60">60 fps</option>
+                </select>
+              </div>
+            </div>
+            <div class="vs-row-2" style="margin-top:6px;">
+              <div>
+                <label class="field-label">Format</label>
+                <select id="vsFormat" class="select-input" style="width:100%;">
+                  <option value="mp4" selected>MP4 (Universal)</option>
+                  <option value="mov">MOV (QuickTime / Pro)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Codec (Sharp &amp; Small)</label>
+                <select id="vsCodec" class="select-input" style="width:100%;">
+                  <option value="h264" selected>H.264 (Standard)</option>
+                  <option value="h265">H.265 HEVC (Small Size, Sharp)</option>
+                </select>
+              </div>
+            </div>
+            <div class="vs-slider-row" style="margin-top:6px;">
+              <span style="min-width:118px;">Bitrate: <b id="vsBitrateVal">Auto</b></span>
+              <input type="range" id="vsBitrate" min="0" max="40" step="1" value="0" />
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#cbd5e1;margin-top:2px;">
+              <span id="vsEstSize">Est. Size: —</span>
+              <span style="color:#5eead4;font-weight:600;" id="vsQualityHint">Sharp (Auto)</span>
+            </div>
+          </div>
+
+          <div class="vs-section" style="padding:8px 10px;">
+            <label class="field-label" style="margin-bottom:4px;">File Name &amp; Save Location</label>
+            <input type="text" id="vsExportName" class="select-input" style="width:100%;font-size:12px;margin-bottom:5px;" value="AI_Subtitle_Studio" placeholder="AI_Subtitle_Studio" />
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="text" id="vsExportDir" class="select-input" style="flex:1;min-width:0;font-size:11.5px;" placeholder="Default: Videos folder..." />
+              <button type="button" class="mini-btn" id="vsBtnPickExportDir" style="padding:5px 9px;white-space:nowrap;">Browse</button>
+              <button type="button" class="mini-btn" id="vsBtnOpenExportDir" style="padding:5px 8px;white-space:nowrap;" title="Open Folder">Open</button>
+            </div>
+          </div>
+          <label class="vs-check-row" style="padding:2px 2px;">
+            <input type="checkbox" id="vsMergeAll" checked />
+            <span style="font-weight:600;color:#5eead4;">Merge ALL into 1 Video (ផ្គុំចូលគ្នាជា 1 Video)</span>
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="action-btn teal" id="btnVsExportAll" style="flex:1;">Export 1 Merged Video</button>
+            <button type="button" class="action-btn red" id="btnVsStop" disabled>Stop</button>
+          </div>
+
+          <div class="tts-progress-wrap"><div class="tts-progress-bar vs-progress-bar" id="vsProgressBar"></div></div>
+          <div id="vsStatusMsg" style="font-size:12px;color:var(--muted);">Ready</div>
+          <div id="vsOutputList" class="tts-output-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="/static/app.js?v=20261226a28"></script>
+
+  <!-- Projects & Auto-Save Modal -->
+  <div id="projectsModal" class="modal hidden">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <div class="modal-title">Projects &amp; Auto-Save</div>
+        <button type="button" class="mini-btn" id="btnCloseProjects">✕</button>
+      </div>
+      <div style="padding:12px 16px;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94a3b8;">
+          <span id="projAutosaveBadge" style="color:#5eead4;font-weight:600;">● Auto-Save ON (20s)</span>
+          <div>
+            <input type="file" id="projImportInput" accept=".aisub,.json" hidden />
+            <button type="button" class="mini-btn" id="btnProjImport">Import .aisub</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="projNameInput" class="select-input" style="flex:1;" placeholder="Project name (ឧ. Movie_Ep1)..." />
+          <button type="button" class="action-btn teal" id="btnProjSave" style="padding:6px 14px;white-space:nowrap;">+ Save Project</button>
+        </div>
+        <div id="projList" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
