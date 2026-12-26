@@ -61,7 +61,7 @@ class AppUpdater:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "AI-Subtitle-Studio-Updater/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read().decode("utf-8", errors="replace")
+                raw = resp.read().decode("utf-8-sig", errors="replace").lstrip("\ufeff").strip()
             data = json.loads(raw)
             latest = str(data.get("version") or "").strip()
             dl_url = str(data.get("download_url") or data.get("url") or "").strip()
