@@ -8,7 +8,7 @@ from typing import Literal
 
 import sys as _sys
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_NAME = "AI Subtitle Studio"
 # Set this to your public HTTPS version.json URL (e.g. GitHub Releases raw URL) before running Build_Installer_EXE.bat
 UPDATE_MANIFEST_URL = "https://github.com/nyzbro-design/ai-subtitle-studio/releases/latest/download/version.json"

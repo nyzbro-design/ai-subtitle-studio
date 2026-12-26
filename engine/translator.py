@@ -271,11 +271,21 @@ class CloudTranslator:
         payload_lines = [{"i": i, "t": t} for i, t in enumerate(texts)]
         sys_prompt = (
             f"Translate every subtitle line accurately and naturally into {lang_name}. "
-            "Return ONLY a JSON object with key 'lines' containing a list of objects "
-            "with matching integer 'i' and translated string 't'. Preserve tone and names."
+            f"Return ONLY a JSON object with key 'lines' containing EXACTLY {len(texts)} objects "
+            f"with integer 'i' from 0 to {len(texts) - 1} and translated string 't'. "
+            "Do NOT add extra lines, explanations, or merge/split lines. Preserve tone and names."
         )
         sess = self._get_session()
-        candidates = list(getattr(self, "_groq_model_cache", None) or ("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3-32b", "meta-llama/llama-4-scout-17b-16e-instruct"))
+        default_models = (
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+            "qwen/qwen3-32b",
+            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "meta-llama/llama-4-maverick-17b-128e-instruct",
+        )
+        bad_tokens = ("whisper", "tts", "guard", "orpheus", "allam", "embed", "compound", "safeguard", "prompt", "vision")
+        cached = [m for m in (getattr(self, "_groq_model_cache", None) or []) if not any(bt in m.lower() for bt in bad_tokens)]
+        candidates = list(dict.fromkeys(cached + list(default_models)))
         last_err = ""
         r = None
         used_404 = False
@@ -302,7 +312,7 @@ class CloudTranslator:
                 used_404 = True
             elif r.status_code in (401, 403):
                 raise RuntimeError(f"Groq {last_err}")
-        # Dynamic fallback: ask Groq which chat models are actually live right now
+        # Dynamic fallback: ask Groq which multilingual chat models are live right now
         if (r is None or r.status_code != 200) and used_404:
             try:
                 mr = sess.get(
@@ -311,14 +321,15 @@ class CloudTranslator:
                     timeout=15,
                 )
                 if mr.status_code == 200:
-                    live = [
-                        str(m.get("id") or "")
-                        for m in (mr.json().get("data") or [])
-                        if m.get("id") and "whisper" not in str(m.get("id")).lower()
-                        and "tts" not in str(m.get("id")).lower()
-                        and "guard" not in str(m.get("id")).lower()
-                        and "orpheus" not in str(m.get("id")).lower()
-                    ]
+                    pref_order = ("gpt-oss-120b", "gpt-oss-20b", "qwen3", "llama-4", "llama-3.3", "gemma2", "llama")
+                    live = []
+                    for m in (mr.json().get("data") or []):
+                        mid = str(m.get("id") or "").strip()
+                        low = mid.lower()
+                        if not mid or mid in candidates or any(bt in low for bt in bad_tokens):
+                            continue
+                        live.append(mid)
+                    live.sort(key=lambda mid: next((idx for idx, tok in enumerate(pref_order) if tok in mid.lower()), 99))
                     for model_name in live[:5]:
                         r = sess.post(
                             "https://api.groq.com/openai/v1/chat/completions",
@@ -335,7 +346,7 @@ class CloudTranslator:
                             timeout=35,
                         )
                         if r.status_code == 200:
-                            self._groq_model_cache = [model_name]
+                            self._groq_model_cache = [model_name] + [m for m in candidates if m != model_name]
                             break
                         last_err = f"HTTP {r.status_code} ({model_name})"
             except Exception:
@@ -344,11 +355,23 @@ class CloudTranslator:
             raise RuntimeError(f"Groq {last_err}")
         content = r.json()["choices"][0]["message"]["content"]
         parsed = json.loads(content)
+        raw_items = parsed.get("lines") if isinstance(parsed, dict) else (parsed if isinstance(parsed, list) else [])
         out_map = {}
-        for item in parsed.get("lines") or []:
+        for item in raw_items or []:
             if isinstance(item, dict) and "i" in item:
-                out_map[int(item["i"])] = str(item.get("t") or "").strip()
-        if len(out_map) != len(texts):
+                try:
+                    idx = int(item["i"])
+                except Exception:
+                    continue
+                if 0 <= idx < len(texts) and idx not in out_map:
+                    out_map[idx] = str(item.get("t") or "").strip()
+        # Accept valid subset if model ignored 'i' but returned exact count
+        if len(out_map) != len(texts) and isinstance(raw_items, list) and len(raw_items) == len(texts):
+            out_map = {
+                idx: str(it.get("t") if isinstance(it, dict) else it or "").strip()
+                for idx, it in enumerate(raw_items)
+            }
+        if not all(i in out_map for i in range(len(texts))):
             raise RuntimeError(f"Groq returned {len(out_map)}/{len(texts)} lines")
         return [out_map[i] for i in range(len(texts))]
 
@@ -452,17 +475,30 @@ class CloudTranslator:
             f"Return ONLY a JSON array of strings with the exact same length ({len(texts)}).\n"
             f"Input:\n{json.dumps(texts, ensure_ascii=False)}"
         )
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
-        resp = requests.post(
-            url,
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
-            },
-            timeout=45,
+        gemini_models = list(
+            getattr(self, "_gemini_model_cache", None)
+            or ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest", "gemini-2.0-flash")
         )
-        if resp.status_code != 200:
-            raise RuntimeError(f"HTTP {resp.status_code}: {resp.text[:200]}")
+        resp = None
+        last_err = ""
+        for gmodel in gemini_models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{gmodel}:generateContent?key={api_key}"
+            resp = requests.post(
+                url,
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+                },
+                timeout=45,
+            )
+            if resp.status_code == 200:
+                self._gemini_model_cache = [gmodel] + [m for m in gemini_models if m != gmodel]
+                break
+            last_err = f"HTTP {resp.status_code} ({gmodel}): {resp.text[:160]}"
+            if resp.status_code in (401, 403):
+                raise RuntimeError(last_err)
+        if resp is None or resp.status_code != 200:
+            raise RuntimeError(last_err or "Gemini request failed")
         raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
         arr = json.loads(raw_text)
         if not isinstance(arr, list) or len(arr) != len(texts):
