@@ -140,16 +140,10 @@ class AppUpdater:
                 with self._lock:
                     self.state.update({"status": "installing", "pct": 100, "msg": "Installing update & restarting..."})
                 if os.name == "nt":
+                    args = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS"
                     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
                     subprocess.Popen(
-                        [
-                            str(tmp_exe),
-                            "/VERYSILENT",
-                            "/SUPPRESSMSGBOXES",
-                            "/NORESTART",
-                            "/CLOSEAPPLICATIONS",
-                            "/RESTARTAPPLICATIONS",
-                        ],
+                        [str(tmp_exe), *args.split()],
                         close_fds=True,
                         creationflags=flags,
                     )
