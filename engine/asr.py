@@ -418,6 +418,7 @@ class ASREngine:
             "device_used": "cloud",
             "compute_type_used": "lpu",
             "elapsed_sec": round(elapsed, 2),
+            "realtime_factor": round(dur / elapsed, 2) if dur > 0 else 0.0,
             "rtf": round(dur / elapsed, 2) if dur > 0 else 0.0,
         }
 

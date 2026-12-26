@@ -138,7 +138,8 @@ class CloudTranslator:
         groq_keys = _parse_keys(getattr(self.settings, "groq_api_keys", "") or os.environ.get("GROQ_API_KEY", ""))
         for gk in groq_keys:
             pool.append(("groq_llm", gk))
-        pool.append(("google_free", "free"))
+        pool.append(("bing_free", "free"))
+        pool.append(("lingva_free", "free"))
         pool.append(("mymemory_free", "free"))
         return pool
 
@@ -203,7 +204,7 @@ class CloudTranslator:
         if len(batches) <= 1:
             results = [_do_batch(batches[0])]
         else:
-            workers = min(4, len(batches))
+            workers = min(2, len(batches))
             with ThreadPoolExecutor(max_workers=workers) as ex:
                 results = list(ex.map(_do_batch, batches))
 
@@ -243,9 +244,13 @@ class CloudTranslator:
                 if provider == "openai":
                     return self._call_openai(texts, target_lang, key)
                 if provider == "deepl":
+                    if (target_lang or "").lower().startswith("km"):
+                        continue
                     return self._call_deepl(texts, target_lang, key)
-                if provider == "google_free":
-                    return self._call_google_free(texts, source_lang, target_lang)
+                if provider == "bing_free":
+                    return self._call_bing_free(texts, source_lang, target_lang)
+                if provider == "lingva_free":
+                    return self._call_lingva_free(texts, source_lang, target_lang)
                 if provider == "mymemory_free":
                     return self._call_mymemory_free(texts, source_lang, target_lang)
             except Exception as exc:
@@ -310,6 +315,12 @@ class CloudTranslator:
             last_err = f"HTTP {r.status_code} ({model_name})"
             if r.status_code == 404:
                 used_404 = True
+            elif r.status_code == 429:
+                try:
+                    ra = float(r.headers.get("Retry-After") or 2.0)
+                except Exception:
+                    ra = 2.0
+                time.sleep(max(1.2, min(ra, 6.0)))
             elif r.status_code in (401, 403):
                 raise RuntimeError(f"Groq {last_err}")
         # Dynamic fallback: ask Groq which multilingual chat models are live right now
@@ -374,6 +385,105 @@ class CloudTranslator:
         if not all(i in out_map for i in range(len(texts))):
             raise RuntimeError(f"Groq returned {len(out_map)}/{len(texts)} lines")
         return [out_map[i] for i in range(len(texts))]
+
+    def _get_bing_token(self) -> str:
+        now = time.time()
+        tok = getattr(self, "_bing_token", "")
+        exp = float(getattr(self, "_bing_token_exp", 0.0))
+        if tok and now < exp:
+            return tok
+        sess = self._get_session()
+        r = sess.get(
+            "https://edge.microsoft.com/translate/auth",
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/131.0.0.0"},
+            timeout=15,
+        )
+        if r.status_code != 200 or not r.text.strip():
+            raise RuntimeError(f"Bing auth HTTP {r.status_code}")
+        self._bing_token = r.text.strip()
+        self._bing_token_exp = now + 420.0
+        return self._bing_token
+
+    def _call_bing_free(
+        self, texts: List[str], source_lang: Optional[str], target_lang: str
+    ) -> List[str]:
+        if not texts:
+            return []
+        lang_map = {"zh-CN": "zh-Hans", "zh-TW": "zh-Hant", "zh": "zh-Hans"}
+        tgt = lang_map.get(target_lang, target_lang)
+        params = {"api-version": "3.0", "to": tgt}
+        if source_lang and source_lang != "auto":
+            params["from"] = lang_map.get(source_lang, source_lang)
+        _throttle_free(0.25)
+        token = self._get_bing_token()
+        sess = self._get_session()
+        body = [{"Text": t} for t in texts]
+        r = sess.post(
+            "https://api-edge.cognitive.microsofttranslator.com/translate",
+            params=params,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/131.0.0.0",
+            },
+            json=body,
+            timeout=25,
+        )
+        if r.status_code == 401:
+            self._bing_token_exp = 0.0
+            token = self._get_bing_token()
+            r = sess.post(
+                "https://api-edge.cognitive.microsofttranslator.com/translate",
+                params=params,
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                json=body,
+                timeout=25,
+            )
+        if r.status_code != 200:
+            raise RuntimeError(f"Bing Translate HTTP {r.status_code}")
+        data = r.json()
+        if not isinstance(data, list) or len(data) != len(texts):
+            raise RuntimeError("Bing Translate returned mismatched count")
+        out = []
+        for item in data:
+            trs = item.get("translations") or []
+            out.append(str(trs[0].get("text") or "").strip() if trs else "")
+        return out
+
+    def _call_lingva_free(
+        self, texts: List[str], source_lang: Optional[str], target_lang: str
+    ) -> List[str]:
+        if not texts:
+            return []
+        from urllib.parse import quote
+        sl = source_lang or "auto"
+        instances = [
+            "https://lingva.ml",
+            "https://translate.plausibility.cloud",
+            "https://lingva.lunar.icu",
+            "https://lingva.garudalinux.org",
+            "https://translate.jae.fi",
+        ]
+        sep = "\n@@SEP@@\n"
+        joined = sep.join(texts)
+        sess = self._get_session()
+        last_err = ""
+        for base in instances:
+            try:
+                _throttle_free(0.35)
+                url = f"{base}/api/v1/{quote(sl)}/{quote(target_lang)}/{quote(joined, safe='')}"
+                r = sess.get(url, timeout=18)
+                if r.status_code != 200:
+                    last_err = f"{base} HTTP {r.status_code}"
+                    continue
+                tr_text = str((r.json() or {}).get("translation") or "")
+                parts = [p.strip() for p in re.split(r"\s*@@\s*SEP\s*@@\s*", tr_text)]
+                if len(parts) == len(texts):
+                    return parts
+                last_err = f"{base} count mismatch ({len(parts)}/{len(texts)})"
+            except Exception as exc:
+                last_err = f"{base}: {exc}"
+        raise RuntimeError(f"Lingva failed ({last_err})")
 
     def _call_google_free(
         self, texts: List[str], source_lang: Optional[str], target_lang: str

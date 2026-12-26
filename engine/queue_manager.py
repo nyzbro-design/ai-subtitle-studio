@@ -319,13 +319,14 @@ class BatchQueueManager:
                 progress_callback=_on_chunk_prog,
                 status_callback=_on_status,
             )
-            chunk_segs: List[SubtitleSegment] = asr_res["segments"]
-            detected_lang = asr_res["detected_language"]
-            model_used = asr_res["model_used"]
-            device_used = asr_res["device_used"]
-            compute_used = asr_res["compute_type_used"]
-            if asr_res["realtime_factor"] > 0:
-                rtf_samples.append(asr_res["realtime_factor"])
+            chunk_segs: List[SubtitleSegment] = asr_res.get("segments") or []
+            detected_lang = asr_res.get("detected_language") or "auto"
+            model_used = asr_res.get("model_used") or ""
+            device_used = asr_res.get("device_used") or ""
+            compute_used = asr_res.get("compute_type_used") or ""
+            rtf_val = float(asr_res.get("realtime_factor") or asr_res.get("rtf") or 0.0)
+            if rtf_val > 0:
+                rtf_samples.append(rtf_val)
 
             chunk_segs, align_note = self.aligner.align_if_safe(
                 segments=chunk_segs,
